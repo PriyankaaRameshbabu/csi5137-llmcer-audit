@@ -1,0 +1,183 @@
+{
+  "baseline": {
+    "ACC": 0.7954,
+    "FP": 0.8915
+  },
+  "n_singletons": 52,
+  "n_singletons_with_mates": 42,
+  "singleton_detection_auroc": {
+    "max_link": 0.9071428571428571,
+    "best_cluster_mean": 0.8666666666666667
+  },
+  "singleton_budget_curve": {
+    "5": {
+      "max_link": {
+        "dACC": 0.0039,
+        "dFP": 0.0019
+      },
+      "best_cluster_mean": {
+        "dACC": 0.0039,
+        "dFP": 0.0019
+      },
+      "random_mean": {
+        "dACC": 0.0027,
+        "dFP": 0.0014
+      }
+    },
+    "10": {
+      "max_link": {
+        "dACC": 0.0054,
+        "dFP": 0.0034
+      },
+      "best_cluster_mean": {
+        "dACC": 0.0069,
+        "dFP": 0.0038
+      },
+      "random_mean": {
+        "dACC": 0.0053,
+        "dFP": 0.0029
+      }
+    },
+    "20": {
+      "max_link": {
+        "dACC": 0.0116,
+        "dFP": 0.0068
+      },
+      "best_cluster_mean": {
+        "dACC": 0.0124,
+        "dFP": 0.0068
+      },
+      "random_mean": {
+        "dACC": 0.0106,
+        "dFP": 0.0057
+      }
+    },
+    "30": {
+      "max_link": {
+        "dACC": 0.0178,
+        "dFP": 0.0098
+      },
+      "best_cluster_mean": {
+        "dACC": 0.017,
+        "dFP": 0.0094
+      },
+      "random_mean": {
+        "dACC": 0.0162,
+        "dFP": 0.0086
+      }
+    },
+    "42": {
+      "max_link": {
+        "dACC": 0.0255,
+        "dFP": 0.0135
+      },
+      "best_cluster_mean": {
+        "dACC": 0.0255,
+        "dFP": 0.0135
+      },
+      "random_mean": {
+        "dACC": 0.0228,
+        "dFP": 0.012
+      }
+    }
+  },
+  "n_clusters_size_ge2": 98,
+  "n_impure": 25,
+  "cluster_impurity_auroc": {
+    "size": 0.7594520547945205,
+    "cohesion_min": 0.7671232876712328,
+    "cohesion_mean": 0.7243835616438357
+  },
+  "cluster_split_budget_curve": {
+    "5": {
+      "size": {
+        "dACC": 0.0548,
+        "dFP": 0.0268
+      },
+      "cohesion_min": {
+        "dACC": 0.0008,
+        "dFP": 0.0012
+      },
+      "cohesion_mean": {
+        "dACC": 0.0008,
+        "dFP": 0.0016
+      },
+      "random_mean": {
+        "dACC": 0.0058,
+        "dFP": 0.0033
+      }
+    },
+    "10": {
+      "size": {
+        "dACC": 0.0664,
+        "dFP": 0.0327
+      },
+      "cohesion_min": {
+        "dACC": 0.0309,
+        "dFP": 0.0161
+      },
+      "cohesion_mean": {
+        "dACC": 0.0039,
+        "dFP": 0.0035
+      },
+      "random_mean": {
+        "dACC": 0.0122,
+        "dFP": 0.0067
+      }
+    },
+    "20": {
+      "size": {
+        "dACC": 0.0903,
+        "dFP": 0.0441
+      },
+      "cohesion_min": {
+        "dACC": 0.0525,
+        "dFP": 0.0272
+      },
+      "cohesion_mean": {
+        "dACC": 0.0363,
+        "dFP": 0.0202
+      },
+      "random_mean": {
+        "dACC": 0.0198,
+        "dFP": 0.0112
+      }
+    },
+    "30": {
+      "size": {
+        "dACC": 0.095,
+        "dFP": 0.0462
+      },
+      "cohesion_min": {
+        "dACC": 0.0772,
+        "dFP": 0.0391
+      },
+      "cohesion_mean": {
+        "dACC": 0.0494,
+        "dFP": 0.0276
+      },
+      "random_mean": {
+        "dACC": 0.026,
+        "dFP": 0.0145
+      }
+    },
+    "42": {
+      "size": {
+        "dACC": 0.0981,
+        "dFP": 0.0494
+      },
+      "cohesion_min": {
+        "dACC": 0.0903,
+        "dFP": 0.048
+      },
+      "cohesion_mean": {
+        "dACC": 0.0571,
+        "dFP": 0.033
+      },
+      "random_mean": {
+        "dACC": 0.046,
+        "dFP": 0.025
+      }
+    }
+  }
+}

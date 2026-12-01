@@ -1,0 +1,99 @@
+W1201 00:09:27.107000 445 site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 10433.34it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+/Users/priyanka/miniforge3/envs/llmcer/lib/python3.10/site-packages/sklearn/utils/extmath.py:203: RuntimeWarning: divide by zero encountered in matmul
+  ret = a @ b
+/Users/priyanka/miniforge3/envs/llmcer/lib/python3.10/site-packages/sklearn/utils/extmath.py:203: RuntimeWarning: overflow encountered in matmul
+  ret = a @ b
+/Users/priyanka/miniforge3/envs/llmcer/lib/python3.10/site-packages/sklearn/utils/extmath.py:203: RuntimeWarning: invalid value encountered in matmul
+  ret = a @ b
+calculate similarity matrix done
+similarity matrix: nan = 0  min/max = 0.0023933290503919125 1.000001072883606
+{
+  "n_accepted": 282,
+  "n_error": 135,
+  "n_val": 141,
+  "n_test": 141,
+  "auroc_single_signal": {
+    "margin": {
+      "all": 0.7200050390526581,
+      "val": 0.696256038647343,
+      "test": 0.7440404040404041
+    },
+    "singleton": {
+      "all": 0.7552532123960696,
+      "val": 0.716183574879227,
+      "test": 0.7954545454545454
+    },
+    "cohesion_min": {
+      "all": 0.34628369866465103,
+      "val": 0.3635265700483092,
+      "test": 0.3290909090909091
+    },
+    "cohesion_mean": {
+      "all": 0.3482489292013102,
+      "val": 0.37359098228663445,
+      "test": 0.3238383838383838
+    }
+  },
+  "auroc_within_stratum": {
+    "contains_singleton": {
+      "n": 83,
+      "n_err": 74,
+      "margin": 0.5825825825825826,
+      "singleton": 0.8513513513513513,
+      "cohesion_min": 0.3933933933933934,
+      "cohesion_mean": 0.3933933933933934
+    },
+    "single_cluster": {
+      "n": 190,
+      "n_err": 53,
+      "margin": 0.5,
+      "singleton": 0.5,
+      "cohesion_min": 0.6470183170362209,
+      "cohesion_mean": 0.6441261534223937
+    },
+    "multi_cluster_no_singleton": {
+      "n": 9,
+      "n_err": 8,
+      "margin": 0.5,
+      "singleton": 0.5,
+      "cohesion_min": 0.375,
+      "cohesion_mean": 0.375
+    }
+  },
+  "auroc_by_miss_type_vs_clean": {
+    "over_merge_exempt": {
+      "n_err": 53,
+      "margin": 0.47278911564625853,
+      "singleton": 0.46938775510204084,
+      "cohesion_min": 0.6658965472981645,
+      "cohesion_mean": 0.6639712488769093
+    },
+    "singleton_exempt": {
+      "n_err": 74,
+      "margin": 0.8688177973892259,
+      "singleton": 0.9908990623276338,
+      "cohesion_min": 0.1302629159772017,
+      "cohesion_mean": 0.1381687810259239
+    },
+    "heuristic_miss": {
+      "n_err": 8,
+      "margin": 0.9812925170068028,
+      "singleton": 0.46938775510204084,
+      "cohesion_min": 0.22704081632653061,
+      "cohesion_mean": 0.19982993197278912
+    }
+  },
+  "combined": {
+    "weights(margin,singleton,cohesion_min,cohesion_mean)": [
+      2,
+      2,
+      0,
+      1
+    ],
+    "val_auroc": 0.7966988727858293,
+    "test_auroc": 0.8581818181818182
+  }
+}
+saved results/risk_offline.json
