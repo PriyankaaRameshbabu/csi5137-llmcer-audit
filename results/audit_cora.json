@@ -1,0 +1,8 @@
+{
+  "accepted_clean": 147,
+  "accepted_with_error_heuristic_miss": 8,
+  "accepted_with_error_over_merge_exempt": 53,
+  "accepted_with_error_singleton_exempt": 74,
+  "rejected_false_alarm": 14,
+  "rejected_true_positive": 169
+}
