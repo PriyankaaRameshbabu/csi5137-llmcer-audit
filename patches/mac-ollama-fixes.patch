@@ -1,0 +1,256 @@
+diff --git a/llmcer/config.py b/llmcer/config.py
+index 50aedac..6a5e337 100644
+--- a/llmcer/config.py
++++ b/llmcer/config.py
+@@ -59,13 +59,21 @@ BLOCK_THRESHOLD = float(_os.getenv("BLOCK_THRESHOLD", "0.70"))
+ SEPARATION_THRESHOLD = float(_os.getenv("SEPARATION_THRESHOLD", "0.70"))
+ MERGE_THRESHOLD = float(_os.getenv("MERGE_THRESHOLD", "0.50"))
+ 
++
++
+ PRE_PROMPT_CLASSIFY = (
+-    "Please classify the following records into a two-dimensional list. Each element of the array "
+-    "should be a group, containing the record IDs of that group (e.g., 1, 2, 3, etc.). Ensure that "
+-    "each record ID is classified exactly once and appear once in the 2D array, without any "
+-    "duplication or omission.The output should be a two-dimensional list with no additional information!\n"
++    "Perform entity resolution on the records below. "
++    "Group records only when they refer to the same real-world entity. "
++    "Keep unrelated records in separate singleton clusters. "
++    "Every record ID must appear exactly once. "
++    "Return a JSON object with exactly one key named clusters. "
++    "Its value must be a list of lists containing integer record IDs. "
++    'Example: {"clusters": [[0, 2], [1], [3, 4]]}. '
++    "Do not return summaries, explanations, or other text.\n\n"
+ )
+ 
++
++
+ PRE_PROMPT_MERGE = (
+     "Do the records in the following clusters refer to the same entity? i.e., given that the records in each "
+     "cluster refer to the same entity, can these clusters or parts of these clusters be merged? If they all "
+diff --git a/llmcer/llm_interaction.py b/llmcer/llm_interaction.py
+index 68f6e9f..0c58be3 100644
+--- a/llmcer/llm_interaction.py
++++ b/llmcer/llm_interaction.py
+@@ -1,6 +1,11 @@
+ 
+ import time
++import json
++import sys
++import hashlib
++import os
+ import re
++import ast
+ import math
+ import numpy as np
+ import pandas as pd
+@@ -14,9 +19,18 @@ from llmcer.similarity import get_most_simi, is_act
+ from llmcer.clustering import mdg_check, find_misclustered_records
+ 
+ if OPENAI_BASE_URL:
+-    client = OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_BASE_URL)
++    client = OpenAI(
++        api_key=OPENAI_API_KEY,
++        base_url=OPENAI_BASE_URL,
++        timeout=float(os.environ.get("LLM_TIMEOUT", "240")),
++        max_retries=0
++    )
+ else:
+-    client = OpenAI(api_key=OPENAI_API_KEY)
++    client = OpenAI(
++        api_key=OPENAI_API_KEY,
++        timeout=float(os.environ.get("LLM_TIMEOUT", "240")),
++        max_retries=0
++    )
+ 
+ _orig_create = client.chat.completions.create
+ 
+@@ -33,58 +47,131 @@ def _create_no_thinking(**kwargs):
+ client.chat.completions.create = _create_no_thinking
+ 
+ 
++
++
+ def _parse_clusters(content):
+-    """Parse the LLM's 2D-list reply into a list of integer clusters."""
+-    content = content.replace('\n', '').replace(' ', '')
+-    content_cleaned = re.sub(r"[^\d\[\],]", "", content)
+-    content_cleaned = re.sub(r",\s*]", "]", content_cleaned)
+-    content_cleaned = re.sub(r",+", ",", content_cleaned)
+-    matches = re.findall(r'\[([^\[\]]*?)\]', content_cleaned)
+-    result = []
+-    for match in matches:
+-        m = match.strip()
+-        if not m:
+-            continue
+-        sep = ',' if ',' in m else None
+-        parts = m.split(sep) if sep else m.split()
+-        try:
+-            result.append([int(p) for p in parts if p != ''])
+-        except ValueError:
++    """Parse the JSON object containing entity-resolution clusters.
++    Tolerant: drops empty groups and non-int ids instead of rejecting the reply."""
++    try:
++        parsed = json.loads(content)
++    except (ValueError, TypeError):
++        return []
++    if not isinstance(parsed, dict):
++        return []
++    raw = parsed.get("clusters")
++    if not isinstance(raw, list):
++        return []
++    clusters = []
++    for cluster in raw:
++        if not isinstance(cluster, list):
+             continue
+-    return result
++        ids = [i for i in cluster if type(i) is int]
++        if ids:
++            clusters.append(ids)
++    return clusters
+ 
+ 
+-def _call_llm_classify(record_ids, df):
+-    """One LLM in-context-clustering call over `record_ids`. Returns (clusters, stats)."""
+-    prompt = get_prompt_from_indices(record_ids, df)
+-    start = time.time()
++_CACHE_PATH = os.environ.get("LLM_CACHE", "")   # e.g. LLM_CACHE=llm_cache.jsonl ; empty = no cache
++_CACHE = {}
++_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "1024"))   # caps runaway generations
++if _CACHE_PATH and os.path.exists(_CACHE_PATH):
++    with open(_CACHE_PATH, "r", encoding="utf-8") as _f:
++        for _line in _f:
++            try:
++                _k, _v = json.loads(_line)
++                _CACHE[_k] = _v
++            except ValueError:
++                pass
++
++
++def _cache_key(messages):
++    return hashlib.sha256(json.dumps([OPENAI_MODEL, messages]).encode()).hexdigest()
++
++
++def _cache_put(key, content, it, ot):
++    """Store only replies that parsed into valid clusters (never cache garbage)."""
++    if not _CACHE_PATH:
++        return
++    _CACHE[key] = [content, it, ot]
++    with open(_CACHE_PATH, "a", encoding="utf-8") as f:
++        f.write(json.dumps([key, [content, it, ot]]) + "\n")
++
++
++def _chat_json(messages, key, temperature=0):
++    """One chat call -> (content, in_tokens, out_tokens, from_cache)."""
++    if key in _CACHE:
++        c, it, ot = _CACHE[key]
++        return c, it, ot, True
+     completion = client.chat.completions.create(
+         model=OPENAI_MODEL,
+-        temperature=0,
+-        messages=[
+-            {"role": "system",
+-             "content": "You are a worker specialize in clustering and classification within Entity Resolution."},
+-            {"role": "user", "content": PRE_PROMPT_CLASSIFY + prompt},
+-        ],
++        temperature=temperature,
++        max_tokens=_MAX_TOKENS,
++        response_format={"type": "json_object"},
++        extra_body={"options": {"num_ctx": 8192}},
++        messages=messages,
+     )
+-    elapsed = time.time() - start
+-    clusters = _parse_clusters(completion.choices[0].message.content)
+-    # Robustness: a malformed LLM reply can, after the aggressive digit cleaning
+-    # in _parse_clusters, yield spurious out-of-set indices (e.g. concatenated
+-    # digits like 1,0,0,1,0 -> 10010) that later index the similarity matrix out
+-    # of bounds. Keep only indices that belong to this record set; _ensure_complete
+-    # re-adds any legitimate record the LLM dropped.
++    u = getattr(completion, "usage", None)
++    it = getattr(u, "prompt_tokens", 0) or 0
++    ot = getattr(u, "completion_tokens", 0) or 0
++    return completion.choices[0].message.content, it, ot, False
++
++
++def _call_llm_classify(record_ids, df, retries=3):
++    """One LLM in-context-clustering call. Returns (clusters, stats).
++    Never raises on timeouts / bad JSON: retries, then falls back to singletons."""
++    prompt = get_prompt_from_indices(record_ids, df)
++    messages = [
++        {"role": "system", "content": (
++            "You are an entity resolution system. "
++            "Your only task is to group the record IDs of the records "
++            "provided by the user according to whether they describe "
++            "the same publication. "
++            "You must use only the supplied records. "
++            "Never generate, retrieve, or describe another publication. "
++            "Return only the requested JSON object.")},
++        {"role": "user", "content": PRE_PROMPT_CLASSIFY + prompt},
++    ]
++    key = _cache_key(messages)
+     valid_ids = set(record_ids)
+-    clusters = [[i for i in c if i in valid_ids] for c in clusters]
+-    clusters = [c for c in clusters if c]
+-    stats = dict(
+-        api_calls=1,
+-        time=elapsed,
+-        tokens=completion.usage.total_tokens,
+-        in_tokens=completion.usage.prompt_tokens,
+-        out_tokens=completion.usage.completion_tokens,
+-    )
+-    return clusters, stats
++    start = time.time()
++    api_calls = in_tok = out_tok = 0
++    clusters = None
++    for attempt in range(retries):
++        api_calls += 1                      # every attempt (even cached / failed) counts toward the budget
++        try:
++            content, it, ot, hit = _chat_json(messages, key, 0 if attempt == 0 else 0.3)
++            in_tok += it
++            out_tok += ot
++            clusters = _parse_clusters(content)
++            if clusters:
++                if not hit:
++                    _cache_put(key, content, it, ot)
++                break
++            print(f"[llmcer] bad/empty JSON (attempt {attempt+1}/{retries}): {content!r}"[:300],
++                  file=sys.stderr, flush=True)
++        except Exception as e:              # timeout, connection reset, 5xx ...
++            print(f"[llmcer] LLM error (attempt {attempt+1}/{retries}): {type(e).__name__}: {e}",
++                  file=sys.stderr, flush=True)
++            time.sleep(2 * (attempt + 1))
++    if not clusters:
++        print(f"[llmcer] FALLBACK to singletons for {sorted(record_ids)}", file=sys.stderr, flush=True)
++        clusters = []
++
++    cleaned, seen_ids = [], set()
++    for cluster in clusters:
++        cc = []
++        for rid in cluster:
++            if rid in valid_ids and rid not in seen_ids:
++                cc.append(rid)
++                seen_ids.add(rid)
++        if cc:
++            cleaned.append(cc)
++    for rid in sorted(valid_ids - seen_ids):
++        cleaned.append([rid])
++
++    stats = dict(api_calls=api_calls, time=time.time() - start,
++                 tokens=in_tok + out_tok, in_tokens=in_tok, out_tokens=out_tok)
++    return cleaned, stats
+ 
+ 
+ def _ensure_complete(record_ids, clusters):
+diff --git a/llmcer/pipeline.py b/llmcer/pipeline.py
+index 8fafe77..0c975c4 100644
+--- a/llmcer/pipeline.py
++++ b/llmcer/pipeline.py
+@@ -95,7 +95,7 @@ def run_blocks(vectors, simi_matrix, blocks, df, S_s=SET_SIZE, S_d=SET_DIVERSITY
+     all_clusters = []
+ 
+     if parallel:
+-        with ThreadPoolExecutor() as executor:
++        with ThreadPoolExecutor(max_workers=1) as executor:
+             futures = [executor.submit(process_block, b, vectors, simi_matrix, df, S_s, S_d)
+                        for b in blocks]
+             for fut in futures:
