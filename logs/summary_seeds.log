@@ -1,0 +1,36 @@
+== Baseline B0 per seed (from repair_proto json 'baseline'; calls from logs) ==
+seed 0: ACC 0.7954  FP 0.8915  API calls 468
+seed 1: ACC 0.8  FP 0.8923  API calls 470
+seed 2: ACC 0.7938  FP 0.8906  API calls 465
+ACC: mean 0.7964  range 0.7938-0.8000  spread 0.0062
+FP: mean 0.8915  range 0.8906-0.8923  spread 0.0017
+
+== Real-LLM repair prototype, 3 seed file(s): [0, 1, 2] ==
+(delta vs that seed's own baseline; value [min, max] across seeds)
+
+-- k = 5 repairs
+size          dACC: +0.0095  [+0.0093, +0.0100]
+size          dFP: +0.0048  [+0.0046, +0.0052]
+cohesion_min  dACC: -0.0062  [-0.0178, +0.0000]
+cohesion_min  dFP: -0.0028  [-0.0081, +0.0000]
+random(all)   dACC: -0.0014  [-0.0046, +0.0000]   (n=9 draws)
+random(all)   dFP: -0.0003  [-0.0018, +0.0020]   (n=9 draws)
+size ranking, summed over seeds: impure selected 12, splits 3, helped 3, hurt 0, calls [8, 7, 7]
+
+-- k = 10 repairs
+size          dACC: +0.0095  [+0.0093, +0.0100]
+size          dFP: +0.0048  [+0.0047, +0.0050]
+cohesion_min  dACC: -0.0057  [-0.0162, +0.0000]
+cohesion_min  dFP: -0.0026  [-0.0074, +0.0000]
+random(all)   dACC: -0.0039  [-0.0201, +0.0000]   (n=9 draws)
+random(all)   dFP: -0.0015  [-0.0093, +0.0020]   (n=9 draws)
+size ranking, summed over seeds: impure selected 21, splits 6, helped 4, hurt 2, calls [18, 15, 13]
+
+-- k = 20 repairs
+size          dACC: -0.0010  [-0.0100, +0.0093]
+size          dFP: -0.0006  [-0.0051, +0.0047]
+cohesion_min  dACC: -0.0116  [-0.0201, -0.0039]
+cohesion_min  dFP: -0.0051  [-0.0094, -0.0019]
+random(all)   dACC: -0.0089  [-0.0201, +0.0054]   (n=9 draws)
+random(all)   dFP: -0.0036  [-0.0097, +0.0049]   (n=9 draws)
+size ranking, summed over seeds: impure selected 40, splits 11, helped 5, hurt 6, calls [39, 36, 31]
