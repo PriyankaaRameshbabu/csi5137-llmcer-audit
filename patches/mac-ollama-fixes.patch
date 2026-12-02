@@ -254,3 +254,15 @@ index 8fafe77..0c975c4 100644
              futures = [executor.submit(process_block, b, vectors, simi_matrix, df, S_s, S_d)
                         for b in blocks]
              for fut in futures:
+diff --git a/scripts/run_pipeline.py b/scripts/run_pipeline.py
+index 801a200..ba1bab0 100644
+--- a/scripts/run_pipeline.py
++++ b/scripts/run_pipeline.py
+@@ -105,6 +105,7 @@ def main():
+         print(f"  [override] MERGE_THRESHOLD set to {merge_threshold} via env")
+ 
+     print("Running LSH Blocking...")
++    np.random.seed(int(os.environ.get("SEED", "0")))   # reproducible LSH blocking
+     blocks = lsh_block(vectors, data, block_threshold)
+     print(f"LSH Blocking done. Found {len(blocks)} blocks.")
+ 
