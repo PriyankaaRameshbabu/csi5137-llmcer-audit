@@ -1,0 +1,12 @@
+{
+  "mode": "validate",
+  "partition": "results/er_final/no_mdg_seed0/final_results.txt",
+  "out": "results/er_final/no_mdg_seed0/independent_validation",
+  "ranking": "maxlink",
+  "random_seed": 0,
+  "budget": 10,
+  "dataset_sha256": "4af9920cddb8ae00c2088b23e77ba154ec0d10e29356cbe22ef6b072dd4000aa",
+  "gt_sha256": "9ac0e1a7ebbbc73cd857c019b1a7e58caaa006ca22ff88e04ddf0f77199c7f8d",
+  "partition_sha256": "2f39ff3d41a12aa0496d4d995a7dbe9f363b84eca9b4bc117f90f56ecb200e90",
+  "model": "llama3.1-8k"
+}
