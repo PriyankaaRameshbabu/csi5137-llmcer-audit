@@ -1,0 +1,12 @@
+{
+  "mode": "validate",
+  "partition": "/Users/priyanka/Downloads/csi5137-llmcer-audit/results/B0_cora_seed0.txt",
+  "out": "results/er_final/validate_seed0",
+  "ranking": "maxlink",
+  "random_seed": 0,
+  "budget": 10,
+  "dataset_sha256": "4af9920cddb8ae00c2088b23e77ba154ec0d10e29356cbe22ef6b072dd4000aa",
+  "gt_sha256": "9ac0e1a7ebbbc73cd857c019b1a7e58caaa006ca22ff88e04ddf0f77199c7f8d",
+  "partition_sha256": "fe0517917712fa30fae53ead1e73cfb6ce5fa2c4dd3939f7937b32e8ce4945f0",
+  "model": "llama3.1-8k"
+}
