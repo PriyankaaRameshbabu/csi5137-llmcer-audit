@@ -1,0 +1,22 @@
+{
+  "vector_shape": [
+    1295,
+    384
+  ],
+  "similarity_shape": [
+    1295,
+    1295
+  ],
+  "invalid_vector_ids": [],
+  "zero_or_invalid_norm_ids": [],
+  "nonfinite_similarity_count": 0,
+  "warnings": [
+    "divide by zero encountered in matmul",
+    "overflow encountered in matmul",
+    "invalid value encountered in matmul"
+  ],
+  "sim_min": 0.0023933290503919125,
+  "sim_max": 1.000001072883606,
+  "max_asymmetry": 0.0,
+  "max_diagonal_error": 1.0728836059570312e-06
+}
