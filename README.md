@@ -1,141 +1,85 @@
-# CSI5137 Project 2: Auditing LLM-CER's Misclustering Guardrail on Cora
+# Reproducing LLM-CER: Guardrail Effectiveness and Selective Repair in Entity Resolution
 
-Reproduction of [LLM-CER](https://github.com/ZJU-DAILY/LLMCER) on Cora with a local model (llama3.1:8b via Ollama),
-an audit of its Misclustering Detection Guardrail (MDG), and tests of structural-risk-guided repair (SUCR).
+**CSI5137 · Advanced Topics in Data Management · Project 2 · Fall 2026**
+School of Electrical Engineering and Computer Science, University of Ottawa
 
-**Headline results (Cora, seeded baseline, 3 seeds):** ACC 0.7964 (0.7938 to 0.8000), FP-measure 0.8915 (0.8906 to 0.8923).
-The MDG accepted 282 of 465 record-set clusterings and 135 of those (47.9%) contained a real error, 94% of them in the two
-cases the MDG cannot check. Repairing clusters with llama3.1:8b gave no gain above noise except a small effect for
-size-ranked verification of the largest clusters (about +0.0095 ACC, +0.0048 FP at 5 to 10 repairs).
-Full write-up: see the results report. Every number traces to a file in `logs/` or `results/`.
+## Project team
 
-## Repository layout
+| Team member | Affiliation | Student number |
+|---|---|---:|
+| Vineela Pulagam | School of Electrical Engineering and Computer Science, University of Ottawa | 300493522 |
+| Priyanka Rameshbabu | School of Electrical Engineering and Computer Science, University of Ottawa | 300506480 |
+| Nidhi Jani | School of Electrical Engineering and Computer Science, University of Ottawa | 300518170 |
 
-| Path | What it is |
+This repository records an adapted reproduction of [LLM-CER](https://arxiv.org/abs/2506.02509) on the Cora citation dataset, followed by an audit of its Misclustering Detection Guardrail (MDG) and exploratory selective-repair studies. The released implementation is adapted to use a local Llama 3.1 8B model through Ollama. This is a reproduction and critical assessment, not a model benchmark.
+
+The course report is submitted separately; this repository is its auditable companion.
+
+**Assessment:** the end-to-end Cora workflow ran and its saved seed-0 metrics were independently checked in a saved validation artifact. Numerical agreement with the paper is partial and the guardrail and repair results are exploratory. Important negative outcomes and missing provenance are documented rather than hidden.
+
+> **Final experiment artifacts:** [`results/er_final/`](results/er_final/) · [Full results](docs/results.md) · [Artifact index](ARTIFACT_INDEX.md)
+
+## Results at a glance
+
+| Experiment | ACC | FP-measure | Scope |
+|---|---:|---:|---|
+| [Local baseline](results/er_final/validate_seed0/metric_validation.json) | 0.79537 | 0.89149 | Seed 0; independent metric-validation artifact |
+| [No-MDG ablation](results/er_final/no_mdg_seed0/independent_validation/metric_validation.json) | 0.80618 | 0.89799 | Seed 0 only; saved validation artifact |
+| [Max-link singleton repair](results/er_final/singleton_maxlink_b20_s0/metrics.json) | 0.79846 | 0.89059 | Seed-0 baseline; 20 verifier requests |
+
+The no-MDG run is higher on these seed-0 scores, but this single ablation does not establish a general MDG effect. Max-link repair raises ACC slightly while lowering FP-measure. The three random singleton-repair draws vary in direction. Read the denominators, run identities, caveats, and underlying source files in [the results discussion](docs/results.md).
+
+### Start here
+
+- [Results and critical analysis](docs/results.md)
+- [Methodology and metric definitions](docs/methodology.md)
+- [Offline inspection and optional reproduction routes](REPRODUCIBILITY.md)
+- [Claim-to-evidence artifact index](ARTIFACT_INDEX.md)
+- [AI-use disclosure](AI_USAGE.md)
+
+## Research questions
+
+| Question | Scope | Current assessment |
+|---|---|---|
+| RQ1 — Reproduction | Full Cora pipeline; three blocking seeds; independent seed-0 metric validation | Operationally successful; numerical agreement remains partial |
+| RQ2 — Guardrail | Decision-level audit and one seed-0 no-MDG ablation | Audit exposes structural miss categories; observed ablation is not a multi-seed causal result |
+| RQ3 — Selective repair | Retrieval diagnostics, oracle analyses, cluster splitting, and bounded singleton re-attachment | Limited and mixed results; detecting a likely mate is easier than choosing a safe destination |
+
+## Workflow
+
+```mermaid
+flowchart LR
+    A[Cora records] --> B[Sentence embeddings and LSH blocking]
+    B --> C[Record-set construction]
+    C --> D[LLM in-context clustering]
+    D --> E[MDG check and regeneration]
+    E --> F[Hierarchical merging within blocks]
+    F --> G[Final partition and metrics]
+    E -.-> H[Decision-level MDG audit]
+    G -.-> I[Retrieval and repair studies]
+    I --> J[Offline metric evaluation]
+```
+
+The diagram summarizes the implementation and evaluation work; it is not a reproduced figure from the paper. All charts in this repository are generated from saved experiment JSON. See [the workflow notes](docs/methodology.md) and [the chart sources](docs/figures/generate_figures.py).
+
+## Repository map
+
+| Path | Purpose |
 |---|---|
-| `llmcer_modified/` | Reference copy of the authors' LLM-CER code (MIT License, see its `LICENSE`) with our changes to four files: `llmcer/config.py`, `llmcer/llm_interaction.py`, `llmcer/pipeline.py`, `scripts/run_pipeline.py`. The authors' paper PDF is not included |
-| `upstream-llmcer/` | Local working clone of the authors' code with the same changes (git-ignored; created in setup) |
-| `patches/mac-ollama-fixes.patch` | Exact diff of our changes against the cloned upstream code |
-| `report/` | Results report (PDF) |
-| `audit/audit_mdg.py` | RQ2 audit; also runs the full baseline pipeline |
-| `audit/risk_offline.py` | Offline test of structural risk signals (no LLM calls) |
-| `audit/headroom.py` | Oracle headroom on the final clustering |
-| `audit/final_detect.py` | Final-level detection and budgeted oracle curves |
-| `audit/repair_proto.py` | Real-LLM repair prototype (size / cohesion / random rankings) |
-| `audit/summarize_seeds.py` | Pools the three seeds into one table |
-| `env.sh` | Sets every environment variable; source it in every new terminal |
-| `logs/` | Console logs, plus `llm_cache_8k.jsonl` (cache of LLM replies) |
-| `results/` | JSON results and final clusters per seed |
-| `requirements-lock.txt` | Frozen Python packages |
+| [`llmcer_modified/`](llmcer_modified/) | Maintained reference copy, Cora data files, and upstream MIT license |
+| [`patches/mac-ollama-fixes.patch`](patches/mac-ollama-fixes.patch) | Local changes against the upstream layout |
+| [`audit/`](audit/) | MDG audit, offline analysis, and repair prototypes |
+| [`experiments/er_final.py`](experiments/er_final.py) | Offline validation/retrieval modes and the bounded singleton-repair experiment code |
+| [`results/`](results/) | Saved partitions and JSON evidence, including the final artifact bundle |
+| [`logs/`](logs/) | Historical execution and summary logs |
+| [`docs/`](docs/) | Methodology, results, charts, and disclosure |
 
-## One-time setup (macOS, Apple silicon)
+## Reproducibility and limitations
 
-```bash
-# tools
-brew install ollama git
-brew install --cask miniforge          # then: conda init zsh, and restart the terminal
+The final bundle identifies `llama3.1-8k` (the experiment summary records `llama3.1-8k:latest` and a model ID), the Cora and ground-truth digests, and a baseline-partition digest. The current checked-in baseline partition matches the recorded digest after normalizing Windows line endings to LF. The saved no-MDG validation names a partition that is not present in the checkout, and the result manifests do not pin the embedding-model artifact or upstream source commit. These gaps are documented in the [artifact index](ARTIFACT_INDEX.md) and [reproducibility notes](REPRODUCIBILITY.md).
 
-# environment
-git clone https://github.com/ZJU-DAILY/LLMCER.git upstream-llmcer      # skip if already present
-cd upstream-llmcer && git apply ../patches/mac-ollama-fixes.patch && cd ..
-# alternative to the clone + patch: cp -r llmcer_modified upstream-llmcer
-conda create -n llmcer python=3.10 -y && conda activate llmcer
-pip install -r upstream-llmcer/requirements.txt
+The work covers one dataset and one local LLM configuration; the ablation is seed 0, and the bounded random comparison has three draws. This repository reports local measurements and does not claim to reproduce an original plotted paper figure or provide a direct paper-table comparison. The full planned SUCR ablation was not completed. See [threats to validity](docs/results.md#threats-to-validity-and-scope).
 
-# model: use the app or the brew service, NOT a second `ollama serve`
-brew services start ollama
-ollama pull llama3.1:8b
-cat > /tmp/Modelfile <<'EOF'
-FROM llama3.1:8b
-PARAMETER num_ctx 8192
-EOF
-ollama create llama3.1-8k -f /tmp/Modelfile
-```
+## Attribution and use
 
-Why the 8k variant: Ollama's OpenAI-compatible endpoint ignored the `num_ctx` request option in our runs
-(`ollama ps` showed a 4096 context), so the larger context is baked into the model.
-
-## Every session
-
-```bash
-cd ~/Desktop/csi5137-llmcer-reproduction      # adjust to where the repo lives
-source env.sh                                 # activates conda, exports all variables
-curl -s http://localhost:11434/v1/models | head -c 100     # JSON means Ollama is up
-ollama list | grep llama3.1-8k                              # the model must exist
-```
-
-`env.sh` sets `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL=llama3.1-8k`, `DATASET_PATH`, `GROUND_TRUTH_PATH`,
-`THRESHOLD_MODE=best`, `SEED` (default 0) and `LLM_CACHE=logs/llm_cache_8k.jsonl`.
-Exports are lost in every new terminal window, so always source it first.
-
-## Run order
-
-Run from the repo root after `source env.sh`. Use `caffeinate -i` for long runs and keep the laptop plugged in.
-
-```bash
-# 1. Baseline B0 + MDG audit (RQ1 + RQ2). A fresh run takes roughly 25 to 60 minutes of LLM time.
-caffeinate -i python -u audit/audit_mdg.py 2>&1 | tee logs/audit_cora.log
-cp final_results.txt results/B0_cora_seed0.txt        # NOTE: this file holds final CLUSTERS, not metrics
-
-# 2. Offline risk signals (no LLM calls, about a minute)
-python audit/risk_offline.py 2>&1 | tee logs/risk_offline_v2.log
-
-# 3. Oracle headroom, then final-level detection (replay from cache, minutes)
-python audit/headroom.py 2>&1 | tee logs/headroom.log
-python audit/final_detect.py 2>&1 | tee logs/final_detect.log
-
-# 4. Real-LLM repair prototype, seed 0 (new prompts, roughly 10 to 30 minutes)
-caffeinate -i python -u audit/repair_proto.py 2>&1 | tee logs/repair_proto_v2.log
-cp results/repair_proto_cora.json results/repair_proto_seed0.json
-
-# 5. Seeds 1 and 2 (each re-runs the baseline with new blocks, then the prototype)
-for s in 1 2; do
-  export SEED=$s; source env.sh
-  caffeinate -i python -u audit/repair_proto.py 2>&1 | tee logs/repair_proto_seed$s.log
-  cp results/repair_proto_cora.json results/repair_proto_seed$s.json
-  cp final_results.txt results/B0_seed$s.txt
-done
-
-# 6. Pooled summary
-python audit/summarize_seeds.py 2>&1 | tee logs/summary_seeds.log
-```
-
-**Expected check:** with `SEED=0` and a warm cache, the baseline reproduces ACC 0.7954 and FP-measure 0.8915.
-The numbers can differ on a cold cache, because Ollama decoding is not bit-for-bit deterministic.
-
-**Reading results:** the pipeline prints a `FINAL METRICS REPORT`. `final_results.txt` only stores the final clusters.
-Metrics are in the logs, and each `repair_proto_seed*.json` carries its seed's baseline ACC and FP.
-
-## What was changed from the released code
-
-- Classification prompt rewritten to return a JSON object with a `clusters` key, JSON response mode, and a Cora-specific
-  system prompt (done during the smoke test).
-- Call wrapper: up to 3 attempts, singleton fallback, 240 s timeout (`LLM_TIMEOUT`), 1024-token reply cap
-  (`LLM_MAX_TOKENS`), tolerant parser, restored API-call and token accounting.
-- Disk cache of successful replies (`LLM_CACHE`); failed or unparseable replies are never cached.
-- `numpy` seeded before LSH blocking (`SEED`), one worker thread.
-
-See `patches/mac-ollama-fixes.patch` for the exact diff.
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| Script runs the wrong dataset (`demo_dataset`) or a `~/upstream-llmcer` path appears | Wrong copy or missing variables. Run `source env.sh` and check the log says `Ground truth loaded, 93 clusters.` |
-| `404 model not found` | `ollama list`. Re-create `llama3.1-8k` (see setup) and check `OPENAI_MODEL` |
-| Run looks stalled | Check that `logs/llm_cache_8k.jsonl` keeps growing (`wc -l`). If it does not for 15+ minutes, run `ollama ps`, restart Ollama (`brew services restart ollama`), press Ctrl+C and re-run the same command; the cache resumes |
-| Many `FALLBACK` or `bad/empty JSON` lines | The model is overloaded or the Mac is hot. Pause, close other apps, re-run |
-| Baseline no longer reproduces | Check `SEED`, `LLM_CACHE`, and `git -C upstream-llmcer status`. Changing the prompt or model changes the cache keys |
-| `matmul` RuntimeWarnings | Harmless. The similarity matrix was checked: no NaN values, range 0.002 to 1.0 |
-
-## Backups
-
-`logs/llm_cache_8k.jsonl` is the most valuable file: it makes every result re-runnable in seconds. Keep a copy
-outside the repo (for example `cp logs/llm_cache_8k.jsonl ~/Desktop/llm_cache_backup.jsonl`) and tag releases
-with `git tag v1-final`.
-
-## Limitations
-
-One dataset, one 8B model, seeds that change only the LSH blocking, audit errors measured on record sets rather than
-final clusters, and an unexplained FP-measure gap to the paper (paper: ACC 0.90, FP 0.71 on Cora; ours: 0.7964, 0.8915).
-The full SUCR modules and the B0 to B4 ablation from the original plan were not built; see the report, Section 10.
+This project adapts the [ZJU-DAILY LLM-CER implementation](https://github.com/ZJU-DAILY/LLMCER); its included [MIT license](llmcer_modified/LICENSE) remains applicable to that code. Local prompt, request-handling, cache, seed, and audit changes are project adaptations, not claims by the original authors. Experimental model use and assistance in preparing this repository are disclosed in [AI_USAGE.md](AI_USAGE.md).
