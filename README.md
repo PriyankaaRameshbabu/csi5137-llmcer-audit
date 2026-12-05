@@ -1,6 +1,7 @@
 # Reproducing LLM-CER: Guardrail Effectiveness and Selective Repair in Entity Resolution
 
 **CSI5137 · Advanced Topics in Data Management · Project 2 · Fall 2026**
+
 School of Electrical Engineering and Computer Science, University of Ottawa
 
 ## Project team
@@ -11,7 +12,7 @@ School of Electrical Engineering and Computer Science, University of Ottawa
 | Priyanka Rameshbabu | 300506480 |
 | Nidhi Jani | 300518170 |
 
-This repository records an adapted reproduction of [LLM-CER](https://arxiv.org/abs/2506.02509) on the Cora citation dataset, followed by an audit of its Misclustering Detection Guardrail (MDG) and exploratory selective-repair studies. The released implementation is adapted to use a local Llama 3.1 8B model through Ollama. This is a reproduction and critical assessment, not a model benchmark.
+This repository records an adapted reproduction of [LLM-CER](https://doi.org/10.1145/3749170) on the Cora citation dataset, followed by an audit of its Misclustering Detection Guardrail (MDG) and exploratory selective-repair studies. The released implementation is adapted to use a local Llama 3.1 8B model through Ollama. This is a reproduction and critical assessment, not a model benchmark.
 
 The course report is submitted separately; this repository is its auditable companion.
 
