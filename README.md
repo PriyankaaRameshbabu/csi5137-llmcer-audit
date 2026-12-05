@@ -5,11 +5,11 @@ School of Electrical Engineering and Computer Science, University of Ottawa
 
 ## Project team
 
-| Team member | Affiliation | Student number |
-|---|---|---:|
-| Vineela Pulagam | School of Electrical Engineering and Computer Science, University of Ottawa | 300493522 |
-| Priyanka Rameshbabu | School of Electrical Engineering and Computer Science, University of Ottawa | 300506480 |
-| Nidhi Jani | School of Electrical Engineering and Computer Science, University of Ottawa | 300518170 |
+| Team member | Student number |
+|---|---:|
+| Vineela Pulagam | 300493522 |
+| Priyanka Rameshbabu | 300506480 |
+| Nidhi Jani | 300518170 |
 
 This repository records an adapted reproduction of [LLM-CER](https://arxiv.org/abs/2506.02509) on the Cora citation dataset, followed by an audit of its Misclustering Detection Guardrail (MDG) and exploratory selective-repair studies. The released implementation is adapted to use a local Llama 3.1 8B model through Ollama. This is a reproduction and critical assessment, not a model benchmark.
 
